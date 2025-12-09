@@ -1,0 +1,12 @@
+{
+    "containerName": "proceedingparser-c",
+    "containerPort": 80,
+    "healthCheck": {
+        "healthyThreshold": 2,
+        "unhealthyThreshold": 2,
+        "timeoutSeconds": 5,
+        "intervalSeconds": 30,
+        "path": "/",
+        "successCodes": "200-499"
+    }
+} 

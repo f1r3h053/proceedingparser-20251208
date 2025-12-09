@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Proceeding Parser</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --background-color: #f8fafc;
+            --card-background: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --error-bg: #fef2f2;
+            --error-text: #dc2626;
+            --success-color: #059669;
+            --success-bg: #ecfdf5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background-color: var(--card-background);
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .header h2 {
+            margin: 8px 0 20px 0;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            font-weight: 400;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        select, button {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.875rem;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .section {
+            background: var(--card-background);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .section-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px 20px;
+            font-weight: 500;
+        }
+
+        .article-card {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .article-card:hover {
+            background-color: var(--background-color);
+        }
+
+        .article-title {
+            margin: 0 0 10px 0;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .article-meta {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .article-links {
+            margin-top: 10px;
+        }
+
+        .article-link {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .article-actions {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .article-actions button {
+            flex: 1;
+            min-width: 120px;
+            padding: 8px 16px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .load-text-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .load-text-button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .analysis-container {
+            margin: 10px 0;
+        }
+
+        .analysis-content {
+            display: block;
+            margin: 10px 0;
+        }
+
+        .formatted-text-box {
+            margin-top: 15px;
+            width: 100%;
+            min-height: 150px;
+            max-height: 300px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            background-color: var(--background-color);
+            resize: vertical;
+            overflow-y: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .metadata-toggle {
+            margin-top: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        .metadata-content {
+            display: none;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: var(--background-color);
+            border-radius: 4px;
+            font-size: 0.875rem;
+        }
+
+        .error {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .metadata-button {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            background-color: rgba(37, 99, 235, 0.1);
+            color: var(--text-secondary);
+            border: none;
+            border-radius: 4px;
+        }
+
+        .metadata-button:hover {
+            background-color: rgba(37, 99, 235, 0.2);
+        }
+
+        .analysis-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .analysis-error {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            margin-top: 10px;
+        }
+
+        .analysis-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .analysis-button:not(:disabled):hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .analysis-button:disabled {
+            background-color: var(--text-secondary);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .analysis-button.complete {
+            background-color: var(--success-color);
+        }
+
+        .analysis-text {
+            margin: 15px 0;
+            line-height: 1.6;
+            font-size: 0.9rem;
+        }
+
+        .analysis-label {
+            color: var(--primary-color);
+            font-weight: 500;
+            display: inline-block;
+            width: 45px;
+        }
+
+        .analysis-content {
+            display: block;
+            margin: 10px 0;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Proceeding Parser</h1>
+            <h2>Congressional Record Browser</h2>
+            <div class="controls">
+                <div class="control-group">
+                    <label>Volume</label>
+                    <select id="volume" onchange="updateIssueOptions()">
+                        <!-- Populated by JavaScript -->
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Issue</label>
+                    <select id="issue">
+                        <!-- Populated by JavaScript -->
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Start From</label>
+                    <select id="offset">
+                        <option value="0">Start</option>
+                        <option value="10">After 10</option>
+                        <option value="20">After 20</option>
+                        <option value="30">After 30</option>
+                        <option value="40">After 40</option>
+                        <option value="50">After 50</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Records</label>
+                    <select id="limit">
+                        <option value="10">10 records</option>
+                        <option value="20" selected>20 records</option>
+                        <option value="50">50 records</option>
+                        <option value="100">100 records</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Section</label>
+                    <select id="section">
+                        <option value="all">All Sections</option>
+                        <option value="Daily Digest">Daily Digest</option>
+                        <option value="Senate Section">Senate Section</option>
+                        <option value="House Section">House Section</option>
+                        <option value="Extension of Remarks Section">Extension of Remarks Section</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button onclick="fetchRecords()">Fetch Articles</button>
+                </div>
+            </div>
+        </div>
+        <div id="content"></div>
+    </div>
+
+    <script>
+        // Known section names from the Congressional Record API
+        const VALID_SECTIONS = [
+            'Daily Digest',
+            'Senate Section',
+            'House Section',
+            'Extension of Remarks Section'
+        ];
+
+        // Initialize volume options and issue options when page loads
+        window.onload = function() {
+            populateVolumeOptions();
+            updateIssueOptions();
+        };
+
+        function populateVolumeOptions() {
+            const volumeSelect = document.getElementById('volume');
+            const currentYear = new Date().getFullYear();
+            const currentVolume = 171; // 2025 volume
+            
+            // Clear existing options
+            volumeSelect.innerHTML = '';
+            
+            // Add 4 years worth of volumes, starting from current year
+            for (let i = 0; i < 4; i++) {
+                const volume = currentVolume - i;
+                const year = 2025 - i;
+                const option = document.createElement('option');
+                option.value = volume;
+                option.textContent = `Volume ${volume} (${year})`;
+                if (year === currentYear) {
+                    option.selected = true;
+                }
+                volumeSelect.appendChild(option);
+            }
+        }
+
+        function updateIssueOptions() {
+            const volume = document.getElementById('volume').value;
+            const issueSelect = document.getElementById('issue');
+            
+            // Clear existing options
+            issueSelect.innerHTML = '';
+            
+            // Calculate max issues based on volume and current date
+            let maxIssues;
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth(); // 0-11
+            const volumeYear = 2025 - (171 - volume);
+
+            if (volumeYear < currentYear) {
+                maxIssues = 180; // Past year, show all issues
+            } else if (volumeYear > currentYear) {
+                maxIssues = 0; // Future year, show no issues
+            } else {
+                // Current year, calculate based on month
+                maxIssues = Math.min(Math.ceil((currentMonth + 1) * 15), 180);
+            }
+            
+            // Add options
+            for (let i = 1; i <= maxIssues; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Issue ${i}`;
+                issueSelect.appendChild(option);
+            }
+
+            if (maxIssues === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No issues available yet';
+                option.disabled = true;
+                issueSelect.appendChild(option);
+            }
+        }
+
+        function toggleMetadata(articleId) {
+            const content = document.getElementById(`metadata-${articleId}`);
+            const button = document.getElementById(`toggle-${articleId}`);
+            if (content.style.display === 'none' || !content.style.display) {
+                content.style.display = 'block';
+                button.textContent = 'details ▼';
+            } else {
+                content.style.display = 'none';
+                button.textContent = 'details ▶';
+            }
+        }
+
+        function fetchRecords() {
+            const volume = document.getElementById('volume').value;
+            const issue = document.getElementById('issue').value;
+            const offset = document.getElementById('offset').value;
+            const limit = document.getElementById('limit').value;
+            const selectedSection = document.getElementById('section').value;
+            
+            const content = document.getElementById('content');
+            content.innerHTML = '<div class="loading">Loading articles...</div>';
+
+            fetch(`/api/daily-congressional-record?volume=${volume}&issue=${issue}&offset=${offset}&limit=${limit}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data || !data.articles) {
+                        throw new Error('No articles found in response');
+                    }
+
+                    // Validate that we only got known sections
+                    const unexpectedSections = data.articles
+                        .map(section => section.name)
+                        .filter(name => name !== 'all' && !VALID_SECTIONS.includes(name));
+                    
+                    if (unexpectedSections.length > 0) {
+                        console.warn('Unexpected sections found:', unexpectedSections);
+                    }
+
+                    // Filter sections if a specific section is selected
+                    let articlesToShow = data.articles;
+                    if (selectedSection !== 'all') {
+                        articlesToShow = data.articles.filter(section => section.name === selectedSection);
+                        
+                        if (articlesToShow.length === 0) {
+                            content.innerHTML = `<div class="error">No articles found in the ${selectedSection}</div>`;
+                            return;
+                        }
+                    }
+
+                    const sectionsHtml = articlesToShow.map(section => `
+                        <div class="section">
+                            <div class="section-header">
+                                ${section.name}
+                            </div>
+                            ${section.sectionArticles.map((article, index) => `
+                                <div class="article-card">
+                                    <h3 class="article-title">${article.title || 'Untitled'}</h3>
+                                    
+                                    ${article.text?.find(t => t.type === 'Formatted Text') ? `
+                                        <div class="article-actions">
+                                            <button onclick="loadFormattedText('${article.text.find(t => t.type === 'Formatted Text').url}', '${section.name}-${index}')"
+                                                    class="load-text-button">
+                                                Load Text
+                                            </button>
+                                            <button onclick="analyzeText('${section.name}-${index}')"
+                                                    id="analyze-btn-${section.name}-${index}"
+                                                    class="analysis-button"
+                                                    disabled>
+                                                Analyze Text
+                                            </button>
+                                        </div>
+
+                                        <div id="analysis-${section.name}-${index}" class="analysis-content"></div>
+
+                                        <textarea id="formatted-text-${section.name}-${index}" 
+                                                  class="formatted-text-box" 
+                                                  readonly>
+                                        </textarea>
+                                    ` : ''}
+
+                                    <div class="metadata-toggle">
+                                        <button id="toggle-${section.name}-${index}" 
+                                                onclick="toggleMetadata('${section.name}-${index}')" 
+                                                class="metadata-button">
+                                            details ▶
+                                        </button>
+                                    </div>
+                                    <div id="metadata-${section.name}-${index}" class="metadata-content">
+                                        <p>Section: ${section.name}</p>
+                                        <p>Page Range: ${article.startPage} - ${article.endPage}</p>
+                                        ${article.text?.find(t => t.type === 'PDF') ? `
+                                            <p>PDF Link: <a href="${article.text.find(t => t.type === 'PDF').url}" target="_blank">View PDF</a></p>
+                                        ` : ''}
+                                        ${article.text?.find(t => t.type === 'Formatted Text') ? `
+                                            <p>Original Text: <a href="${article.text.find(t => t.type === 'Formatted Text').url}" 
+                                               target="_blank" 
+                                               class="article-link">
+                                                View Formatted Text
+                                            </a></p>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `).join('');
+
+                    content.innerHTML = sectionsHtml || '<div class="error">No articles to display</div>';
+                })
+                .catch(error => {
+                    let errorMessage = 'Error loading articles';
+                    if (error.message.includes('401')) {
+                        errorMessage = 'Unauthorized: Please check API key';
+                    } else if (error.message.includes('404')) {
+                        errorMessage = 'No records found for the selected volume and issue';
+                    } else if (error.message.includes('429')) {
+                        errorMessage = 'Too many requests. Please wait a moment and try again';
+                    }
+                    content.innerHTML = `<div class="error">${errorMessage}</div>`;
+                });
+        }
+
+        function loadFormattedText(url, articleId) {
+            const textBox = document.getElementById(`formatted-text-${articleId}`);
+            const button = event.target;
+            const analyzeButton = document.getElementById(`analyze-btn-${articleId}`);
+            button.disabled = true;
+            button.textContent = 'Loading...';
+
+            fetch(`/api/formatted-text?url=${encodeURIComponent(url)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then(text => {
+                    // Clean up the HTML tags and decode HTML entities
+                    const cleanText = text
+                        .replace(/<\/?[^>]+(>|$)/g, '') // Remove HTML tags
+                        .replace(/&nbsp;/g, ' ')        // Replace &nbsp; with space
+                        .replace(/&amp;/g, '&')         // Replace &amp; with &
+                        .replace(/&lt;/g, '<')          // Replace &lt; with <
+                        .replace(/&gt;/g, '>')          // Replace &gt; with >
+                        .replace(/&quot;/g, '"')        // Replace &quot; with "
+                        .trim();                        // Remove leading/trailing whitespace
+                    
+                    textBox.value = cleanText;
+                    button.textContent = 'Text Loaded';
+                    analyzeButton.disabled = false;  // Enable analyze button after text is loaded
+                })
+                .catch(error => {
+                    console.error('Error loading formatted text:', error);
+                    textBox.value = 'Error loading text. Please try again.';
+                    button.disabled = false;
+                    button.textContent = 'Load Text';
+                });
+        }
+
+        function analyzeText(articleId) {
+            const textBox = document.getElementById(`formatted-text-${articleId}`);
+            const analysisContainer = document.getElementById(`analysis-${articleId}`);
+            const button = document.getElementById(`analyze-btn-${articleId}`);
+            
+            button.disabled = true;
+            button.textContent = 'Analyzing...';
+            analysisContainer.style.display = 'none';
+
+            fetch('/api/analyze-text', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    text: textBox.value
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                displayAnalysis(data.analysis, analysisContainer);
+                button.textContent = 'Analysis Complete';
+                button.classList.add('complete');
+            })
+            .catch(error => {
+                console.error('Error analyzing text:', error);
+                displayAnalysis('Error performing analysis. Please try again.', analysisContainer);
+                button.disabled = false;
+                button.textContent = 'Analyze Text';
+                button.classList.remove('complete');
+            });
+        }
+
+        function displayAnalysis(analysisText, container) {
+            if (!container) {
+                console.error('Analysis container not found');
+                return;
+            }
+
+            // Create a text element for the analysis
+            const analysisElement = document.createElement('div');
+            analysisElement.className = 'analysis-text';
+            
+            // Parse the analysis text into sections
+            const sections = {
+                'Who': extractSection(analysisText, 'Who'),
+                'What': extractSection(analysisText, 'What'),
+                'When': extractSection(analysisText, 'When'),
+                'Where': extractSection(analysisText, 'Where'),
+                'Why': extractSection(analysisText, 'Why'),
+                'How': extractSection(analysisText, 'How')
+            };
+            
+            // Create formatted content with labels
+            const formattedContent = Object.entries(sections)
+                .filter(([_, content]) => content)  // Remove any null/undefined sections
+                .map(([label, content]) => {
+                    const labelSpan = `<span class="analysis-label">${label}:</span>`;
+                    const contentText = content.trim();
+                    return `${labelSpan} ${contentText}`;
+                })
+                .join('<br>');  // Join with line breaks
+            
+            // Set the HTML content
+            analysisElement.innerHTML = formattedContent;
+
+            // Clear previous content and add the new text
+            container.innerHTML = '';
+            container.appendChild(analysisElement);
+            container.style.display = 'block';
+        }
+
+        function extractSection(text, sectionName) {
+            const regex = new RegExp(`${sectionName}:?\\s*([^\\n]+)`, 'i');
+            const match = text.match(regex);
+            return match ? match[1].trim() : null;
+        }
+    </script>
+</body>
+</html>

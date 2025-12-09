@@ -1,0 +1,28 @@
+{
+    "containers": {
+        "proceedingparser-c": {
+            "image": ":pp-container-02.proceedingparser-v4.1",
+            "ports": {
+                "80": "HTTP"
+            },
+            "environment": {
+                "FLASK_APP": "app.py",
+                "FLASK_ENV": "production",
+                "OPENAI_API_KEY": "${OPENAI_API_KEY}",
+                "CONGRESS_API_KEY": "${CONGRESS_API_KEY}"
+            }
+        }
+    },
+    "publicEndpoint": {
+        "containerName": "proceedingparser-c",
+        "containerPort": 80,
+        "healthCheck": {
+            "healthyThreshold": 2,
+            "unhealthyThreshold": 2,
+            "timeoutSeconds": 5,
+            "intervalSeconds": 30,
+            "path": "/",
+            "successCodes": "200-499"
+        }
+    }
+} 

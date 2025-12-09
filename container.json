@@ -1,0 +1,11 @@
+{
+    "proceedingparser-c": {
+        "image": ":pp-container-02.proceedingparser-v3.5",
+        "ports": {
+            "80": "HTTP"
+        },
+        "environment": {
+            "CONGRESS_API_KEY": "${CONGRESS_API_KEY}"
+        }
+    }
+} 
